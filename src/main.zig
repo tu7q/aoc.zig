@@ -2,51 +2,40 @@
 //! Responsible for determining which solution needs to run,
 //! and fetching inputs from a local cache or the website.
 
-pub fn main() !void {
-    var da_impl: std.heap.DebugAllocator(.{}) = .init;
-    defer _ = da_impl.deinit();
-    const gpa = da_impl.allocator();
-
+pub fn main(init: std.process.Init) !void {
     const params = comptime clap.parseParamsComptime(
         \\-h, --help Display this help and quit
         \\-s, --src <str> Custom input source location
         \\-1 Enable part one
         \\-2 Enable part two
-        \\<problem>
+        \\<date>
     );
 
     const parsers = comptime .{
         .str = clap.parsers.string,
         .usize = clap.parsers.int(usize, 0),
-        .problem = aoc.Problem.parse,
+        .date = Date.parse,
     };
 
     var diag = clap.Diagnostic{};
-    var res = clap.parse(clap.Help, &params, parsers, .{
+    var res = clap.parse(clap.Help, &params, parsers, init.minimal.args, .{
         .diagnostic = &diag,
-        .allocator = gpa,
+        .allocator = init.gpa,
     }) catch |err| {
-        try diag.reportToFile(.stderr(), err);
+        try diag.reportToFile(init.io, .stderr(), err);
         return err;
     };
     defer res.deinit();
 
     if (res.args.help != 0) {
-        return clap.helpToFile(.stderr(), clap.Help, &params, .{});
+        return clap.helpToFile(init.io, .stderr(), clap.Help, &params, .{});
     }
 
-    const problem = res.positionals[0] orelse return;
-    if (!problem.canExist()) {
-        return std.log.err("problem {f} does not exist.", .{problem});
-    }
+    const requested_date = res.positionals[0] orelse return;
 
     const solution = for (solutions.all) |solution| {
-        if (solution.problem.day == problem.day and
-            solution.problem.year == problem.year)
-        {
-            break solution;
-        }
-    } else return std.log.err("solution for problem {f} does not exist", .{problem});
+        if (Date.eql(solution.date, requested_date)) break solution;
+    } else return std.log.err("solution for problem {f} does not exist", .{requested_date});
 
     if (res.args.src) |filename| {
         std.debug.print("{s}\n", .{filename});
@@ -54,12 +43,12 @@ pub fn main() !void {
 
     const input =
         if (res.args.src) |path|
-            allocReadFilePath(gpa, path) catch |err|
+            allocReadFilePath(init.io, init.gpa, path) catch |err|
                 return std.log.err("Failed to read file: '{s}', {any}", .{ path, err })
         else
-            fetchCacheInput(gpa, problem) catch |err|
+            fetchCacheInput(init.io, init.gpa, init.environ_map, requested_date) catch |err|
                 return std.log.err("Failed to fetch input: {any}", .{err});
-    defer gpa.free(input);
+    defer init.gpa.free(input);
 
     const parts: struct { bool, bool } = blk: {
         var parts: struct { bool, bool } = .{ false, false };
@@ -74,57 +63,57 @@ pub fn main() !void {
 
     if (parts.@"0") {
         std.debug.print("part one result: {d}\n", .{
-            try solution.part_one(gpa, input),
+            try solution.partOne(init.gpa, input),
         });
     }
 
     if (parts.@"1") {
         std.debug.print("part two result: {d}\n", .{
-            try solution.part_two(gpa, input),
+            try solution.partTwo(init.gpa, input),
         });
     }
 }
 
-pub fn allocReadFilePath(gpa: Allocator, path: []const u8) ![]const u8 {
-    return std.fs.cwd().readFileAlloc(gpa, path, std.math.maxInt(usize));
+fn allocReadFilePath(io: std.Io, gpa: Allocator, path: []const u8) ![]const u8 {
+    return std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .unlimited);
 }
 
-pub fn writeFilePath(path: []const u8, bytes: []const u8) !void {
-    const cwd = std.fs.cwd();
+fn writeFilePath(io: std.Io, path: []const u8, bytes: []const u8) !void {
+    const cwd = std.Io.Dir.cwd();
+
     if (std.fs.path.dirname(path)) |dir_path| {
-        _ = cwd.makePath(dir_path) catch {};
+        cwd.createDirPath(io, dir_path) catch {};
     }
 
-    const file = try cwd.createFile(path, .{ .exclusive = true });
-    try file.writeAll(bytes);
+    const file = try cwd.createFile(io, path, .{ .exclusive = true });
+    try file.writeStreamingAll(io, bytes);
 }
 
-pub fn fetchCacheInput(gpa: Allocator, problem: aoc.Problem) ![]const u8 {
+pub fn fetchCacheInput(io: std.Io, gpa: Allocator, env: *const std.process.Environ.Map, date: Date) ![]const u8 {
     const filepath = try std.fmt.allocPrint(
         gpa,
         "input/{d}/day{d:02}.txt",
-        .{ problem.year, problem.day },
+        .{ date.year, date.day },
     );
     defer gpa.free(filepath);
 
-    if (allocReadFilePath(gpa, filepath)) |cached|
+    if (allocReadFilePath(io, gpa, filepath)) |cached|
         return cached
     else |_| {}
 
     // Get the session token.
-    const aoc_session_token = try std.process.getEnvVarOwned(gpa, "AOC_SESSION_TOKEN");
-    defer gpa.free(aoc_session_token);
+    const aoc_session_token = env.get("AOC_SESSION_TOKEN") orelse return error.NoSessionToken;
 
-    const input = try fetchAocInput(gpa, problem, aoc_session_token);
+    const input = try fetchAocInput(io, gpa, date, aoc_session_token);
 
     // Attempt to cache the input
-    writeFilePath(filepath, input) catch {};
+    writeFilePath(io, filepath, input) catch {};
 
     return input;
 }
 
-pub fn fetchAocInput(gpa: Allocator, problem: aoc.Problem, aoc_session_token: []const u8) ![]const u8 {
-    var http_client: std.http.Client = .{ .allocator = gpa };
+pub fn fetchAocInput(io: std.Io, gpa: Allocator, date: Date, aoc_session_token: []const u8) ![]const u8 {
+    var http_client: std.http.Client = .{ .io = io, .allocator = gpa };
     defer http_client.deinit();
 
     var response: std.Io.Writer.Allocating = .init(gpa);
@@ -133,7 +122,7 @@ pub fn fetchAocInput(gpa: Allocator, problem: aoc.Problem, aoc_session_token: []
     const url = try std.fmt.allocPrint(
         gpa,
         "https://adventofcode.com/{d}/day/{d}/input",
-        .{ problem.year, problem.day },
+        .{ date.year, date.day },
     );
     defer gpa.free(url);
 
@@ -155,8 +144,8 @@ pub fn fetchAocInput(gpa: Allocator, problem: aoc.Problem, aoc_session_token: []
     return try response.toOwnedSlice();
 }
 
-const aoc = @import("tools").aoc;
 const solutions = @import("solutions.zig");
+const Date = @import("Date.zig");
 const clap = @import("clap");
 const std = @import("std");
 const fs = std.fs;

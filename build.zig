@@ -1,71 +1,65 @@
-const aoc = @import("tools/aoc.zig");
-const custom_step = @import("tools/step.zig");
 const std = @import("std");
 
 const Build = std.Build;
 const Step = Build.Step;
 
 pub fn build(b: *Build) void {
-    const template_options = custom_step.aocOption(b);
-
-    var top_template_step = b.step("template", "Generates template files");
-    if (template_options) |options| {
-        const template_step: *custom_step.Template = .create(b, options);
-        top_template_step.dependOn(&template_step.step);
-    } else {
-        top_template_step.makeFn = unavailable("step 'template' requires options -Dyear=... and -Dday=... to be set", .{});
-    }
-
-    const emit_solutions: *custom_step.EmitSolutions = .create(b);
-
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const tools = b.addModule("tools", .{
-        .root_source_file = b.path("tools/root.zig"),
-        .optimize = optimize,
-        .target = target,
+    const clap = b.dependency("clap", .{});
+
+    const template_exe = b.addExecutable(.{
+        .name = "template",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/template.zig"),
+            .optimize = .debug,
+            .target = target,
+            .imports = &.{
+                .{ .name = "clap", .module = clap.module("clap") },
+            },
+        }),
     });
 
-    const exe = b.addExecutable(.{
-        .name = "AocRunner",
+    const template_cmd = b.addRunArtifact(template_exe);
+    template_cmd.addPassthruArgs();
+
+    const template_step = b.step("template", "create a template");
+    template_step.dependOn(&template_cmd.step);
+
+    const emit_solutions_exe = b.addExecutable(.{
+        .name = "emit_solutions",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/emit_solutions.zig"),
+            .target = target,
+            .optimize = .debug,
+            .imports = &.{
+                .{ .name = "clap", .module = clap.module("clap") },
+            },
+        }),
+    });
+
+    const run_emit_solutions = b.addRunArtifact(emit_solutions_exe);
+    run_emit_solutions.addFileArg(b.path("src/solutions.zig"));
+
+    const emit_step = b.step("emit", "emit solutions file");
+    emit_step.dependOn(&run_emit_solutions.step);
+
+    const runner_exe = b.addExecutable(.{
+        .name = "aoc_runner",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .imports = &.{
+                .{ .name = "clap", .module = clap.module("clap") },
+            },
         }),
     });
+    runner_exe.step.dependOn(&run_emit_solutions.step);
 
-    exe.root_module.addImport("tools", tools);
-
-    b.installArtifact(exe);
-    exe.step.dependOn(&emit_solutions.step);
-
-    const clap = b.dependency("clap", .{});
-    exe.root_module.addImport("clap", clap.module("clap"));
-
-    const run_exe = b.addRunArtifact(exe);
-    if (b.args) |args| {
-        run_exe.addArgs(args);
-    }
-    const run_step = b.step("run", "Run the aoc runner");
-    run_step.dependOn(&run_exe.step);
-
-    const install_docs = b.addInstallDirectory(.{
-        .source_dir = exe.getEmittedDocs(),
-        .install_dir = .prefix,
-        .install_subdir = "docs",
-    });
-
-    const docs_step = b.step("docs", "Install docs into zig-out/docs");
-    docs_step.dependOn(&install_docs.step);
-}
-
-pub fn unavailable(comptime fmt: []const u8, args: anytype) fn (*Step, Step.MakeOptions) anyerror!void {
-    return struct {
-        pub fn inner(_: *Step, _: Step.MakeOptions) anyerror!void {
-            std.log.err(fmt, args);
-            return error.Unavailable;
-        }
-    }.inner;
+    const run_runner_exe = b.step("run", "run the aoc runner");
+    const run_runner_cmd = b.addRunArtifact(runner_exe);
+    run_runner_cmd.addPassthruArgs();
+    run_runner_exe.dependOn(&run_runner_cmd.step);
 }
