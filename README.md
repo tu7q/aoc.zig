@@ -22,12 +22,8 @@ zig build run -- <day>/<year> -2
 ### Templating
 Ability to generate file from template.
 ```
-zig build template -Dyear=<year> -Dday=<day>
+zig build template  -- --year=<year> --day=<day>
 ```
-
-### Import Generation
-Automatically emits `src/solutions.zig` with updated solutions list.
-
 
 ## TODOS:
 1. Multiple input validation on problems
