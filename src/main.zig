@@ -74,8 +74,8 @@ pub fn main(init: std.process.Init) !void {
     }
 }
 
-fn allocReadFilePath(io: std.Io, gpa: Allocator, path: []const u8) ![]const u8 {
-    return std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .unlimited);
+fn allocReadFilePath(io: std.Io, gpa: Allocator, path: []const u8) ![:0]const u8 {
+    return std.Io.Dir.cwd().readFileAllocOptions(io, path, gpa, .unlimited, .of(u8), 0);
 }
 
 fn writeFilePath(io: std.Io, path: []const u8, bytes: []const u8) !void {
@@ -89,7 +89,7 @@ fn writeFilePath(io: std.Io, path: []const u8, bytes: []const u8) !void {
     try file.writeStreamingAll(io, bytes);
 }
 
-pub fn fetchCacheInput(io: std.Io, gpa: Allocator, env: *const std.process.Environ.Map, date: Date) ![]const u8 {
+pub fn fetchCacheInput(io: std.Io, gpa: Allocator, env: *const std.process.Environ.Map, date: Date) ![:0]const u8 {
     const filepath = try std.fmt.allocPrint(
         gpa,
         "input/{d}/day{d:02}.txt",
@@ -112,7 +112,7 @@ pub fn fetchCacheInput(io: std.Io, gpa: Allocator, env: *const std.process.Envir
     return input;
 }
 
-pub fn fetchAocInput(io: std.Io, gpa: Allocator, date: Date, aoc_session_token: []const u8) ![]const u8 {
+pub fn fetchAocInput(io: std.Io, gpa: Allocator, date: Date, aoc_session_token: []const u8) ![:0]const u8 {
     var http_client: std.http.Client = .{ .io = io, .allocator = gpa };
     defer http_client.deinit();
 
@@ -141,7 +141,7 @@ pub fn fetchAocInput(io: std.Io, gpa: Allocator, date: Date, aoc_session_token: 
 
     if (res.status != .ok) return error.FetchFailed;
 
-    return try response.toOwnedSlice();
+    return try response.toOwnedSliceSentinel(0);
 }
 
 const solutions = @import("solutions.zig");

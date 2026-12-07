@@ -1,4 +1,4 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
+pub fn partOne(gpa: Allocator, src: [:0]const u8) !usize {
     const tokens = try parseTokens(gpa, src);
     defer gpa.free(tokens);
 
@@ -25,7 +25,7 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
+pub fn partTwo(gpa: Allocator, src: [:0]const u8) !usize {
     const tokens = try parseTokens(gpa, src);
     defer gpa.free(tokens);
 
@@ -65,17 +65,13 @@ fn expectInteger(src: []const u8, token: Token) ?usize {
     return std.fmt.parseInt(usize, slice(src, token.loc), 10) catch unreachable;
 }
 
-fn parseTokens(gpa: Allocator, src: []const u8) ![]Token {
+fn parseTokens(gpa: Allocator, src: [:0]const u8) ![]Token {
     var tokens: std.ArrayList(Token) = .empty;
     defer tokens.deinit(gpa);
 
-    // a bit shit.
-    const srcz = try gpa.dupeSentinel(u8, src, 0);
-    defer gpa.free(srcz);
-
     var tokenizer: Tokenizer = .{
         .i = 0,
-        .src = srcz,
+        .src = src,
     };
 
     while (tokenizer.next()) |token| {
