@@ -1,57 +1,68 @@
+const Fn = *const fn (out: *std.Io.Writer, gpa: Allocator, src: [:0]const u8) anyerror!void;
+
 pub const VTable = struct {
-    part_one_fn: ?*const fn (gpa: Allocator, src: [:0]const u8) anyerror!usize,
-    part_two_fn: ?*const fn (gpa: Allocator, src: [:0]const u8) anyerror!usize,
+    part_one_fn: ?Fn,
+    part_two_fn: ?Fn,
 };
 
 date: Date,
 vtable: *const VTable,
 
-pub inline fn partOne(self: Solution, gpa: Allocator, src: [:0]const u8) !usize {
+pub inline fn partOne(
+    self: Solution,
+    out: *std.Io.Writer,
+    gpa: Allocator,
+    src: [:0]const u8,
+) !void {
     if (self.vtable.part_one_fn) |part_one_fn| {
-        return part_one_fn(gpa, src);
+        return part_one_fn(out, gpa, src);
     }
     return error.NotImplemented;
 }
 
-pub inline fn partTwo(self: Solution, gpa: Allocator, src: [:0]const u8) !usize {
+pub inline fn partTwo(
+    self: Solution,
+    out: *std.Io.Writer,
+    gpa: Allocator,
+    src: [:0]const u8,
+) !void {
     if (self.vtable.part_two_fn) |part_one_fn| {
-        return part_one_fn(gpa, src);
+        return part_one_fn(out, gpa, src);
     }
     return error.NotImplemented;
 }
 
 pub fn generateBindings(date: Date, Impl: type) Solution {
-    const part_one = if (@hasDecl(Impl, "partOne")) Impl.partOne else null;
-    const part_two = if (@hasDecl(Impl, "partTwo")) Impl.partTwo else null;
-
     return .{
         .date = date,
         .vtable = &.{
-            .part_one_fn = wrapSolve(part_one),
-            .part_two_fn = wrapSolve(part_two),
+            .part_one_fn = wrapSolve(Impl, "partOne"),
+            .part_two_fn = wrapSolve(Impl, "partTwo"),
         },
     };
 }
 
-fn wrapSolve(func: anytype) ?*const fn (gpa: Allocator, src: [:0]const u8) anyerror!usize {
-    if (@typeInfo(@TypeOf(func)) != .@"fn" and func == null) return null;
+fn wrapSolve(Impl: type, decl: []const u8) ?Fn {
+    if (!@hasDecl(Impl, decl)) return null;
+    const solve = @field(Impl, decl);
 
     return struct {
-        pub fn solve(gpa: Allocator, src: [:0]const u8) anyerror!usize {
-            return func(gpa, @ptrCast(src));
+        pub fn inner(out: *std.Io.Writer, gpa: Allocator, src: [:0]const u8) anyerror!void {
+            var arena: std.heap.ArenaAllocator = .init(gpa);
+            defer arena.deinit();
+
+            const result = try solve(.{
+                .gpa = gpa,
+                .arena = &arena,
+                .src = src,
+            });
+            try Impl.formatResult(out, result);
         }
-    }.solve;
+    }.inner;
 }
-
-// fn wrapSolution(func: anytype) type {
-//     return struct {};
-// }
-
-// fn stringify(writer: *std.Io.Writer, result: anytype) !void {
-//     writer.print("{any}", .{result});
-// }
 
 const Date = @import("Date.zig");
 const Solution = @This();
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const aoc = @import("aoc.zig");

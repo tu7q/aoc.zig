@@ -1,6 +1,6 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    var grid: Grid = try .parse(gpa, src);
-    defer grid.deinit(gpa);
+pub fn partOne(init: aoc.Init) !usize {
+    var grid: Grid = try .parse(init.gpa, init.src);
+    defer grid.deinit(init.gpa);
 
     var acc: usize = 0;
 
@@ -30,9 +30,9 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    var grid: Grid = try .parse(gpa, src);
-    defer grid.deinit(gpa);
+pub fn partTwo(init: aoc.Init) !usize {
+    var grid: Grid = try .parse(init.gpa, init.src);
+    defer grid.deinit(init.gpa);
 
     var acc: usize = 0;
 
@@ -65,6 +65,10 @@ pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
     }
 
     return acc;
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 const Vec2i = struct {
@@ -129,13 +133,13 @@ const Grid = struct {
     }
 };
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
 test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\MMMSXXMASM
         \\MSAMXMSMSA
         \\AMXSXMAAMM
@@ -146,7 +150,7 @@ test {
         \\SAXAMASAAA
         \\MAMMMXMMMM
         \\MXMXAXMASX
-    ;
-    try std.testing.expectEqual(18, partOne(al, src));
-    try std.testing.expectEqual(9, partTwo(al, src));
+    );
+    try std.testing.expectEqual(18, partOne(init));
+    try std.testing.expectEqual(9, partTwo(init));
 }

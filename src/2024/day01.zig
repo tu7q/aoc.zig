@@ -1,16 +1,16 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    var ids: Ids = try .parse(gpa, src);
-    defer ids.deinit(gpa);
+pub fn partOne(init: aoc.Init) !usize {
+    var ids: Ids = try .parse(init.gpa, init.src);
+    defer ids.deinit(init.gpa);
 
     const MinHeap = std.PriorityQueue(usize, void, lessThan);
 
     var lhs_queue: MinHeap = .empty;
-    defer lhs_queue.deinit(gpa);
-    try lhs_queue.pushSlice(gpa, ids.lhs);
+    defer lhs_queue.deinit(init.gpa);
+    try lhs_queue.pushSlice(init.gpa, ids.lhs);
 
     var rhs_queue: MinHeap = .empty;
-    defer rhs_queue.deinit(gpa);
-    try rhs_queue.pushSlice(gpa, ids.rhs);
+    defer rhs_queue.deinit(init.gpa);
+    try rhs_queue.pushSlice(init.gpa, ids.rhs);
 
     var acc: usize = 0;
     while (true) {
@@ -23,15 +23,15 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    var ids: Ids = try .parse(gpa, src);
-    defer ids.deinit(gpa);
+pub fn partTwo(init: aoc.Init) !usize {
+    var ids: Ids = try .parse(init.gpa, init.src);
+    defer ids.deinit(init.gpa);
 
     var counter: std.AutoArrayHashMapUnmanaged(usize, usize) = .empty;
-    defer counter.deinit(gpa);
+    defer counter.deinit(init.gpa);
 
     for (ids.rhs) |id| {
-        const entry = try counter.getOrPutValue(gpa, id, 0);
+        const entry = try counter.getOrPutValue(init.gpa, id, 0);
         entry.value_ptr.* += 1;
     }
 
@@ -41,6 +41,10 @@ pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
     }
 
     return acc;
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn lessThan(_: void, a: usize, b: usize) std.math.Order {
@@ -80,19 +84,19 @@ const Ids = struct {
     }
 };
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
 test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\3   4
         \\4   3
         \\2   5
         \\1   3
         \\3   9
         \\3   3
-    ;
-    try std.testing.expectEqual(11, partOne(al, src));
-    try std.testing.expectEqual(31, partTwo(al, src));
+    );
+    try std.testing.expectEqual(11, partOne(init));
+    try std.testing.expectEqual(31, partTwo(init));
 }

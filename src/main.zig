@@ -61,17 +61,24 @@ pub fn main(init: std.process.Init) !void {
         break :blk parts;
     };
 
+    var allocating: std.Io.Writer.Allocating = .init(init.gpa);
+    defer allocating.deinit();
+    const writer = &allocating.writer;
+
     if (parts.@"0") {
-        std.debug.print("part one result: {d}\n", .{
-            try solution.partOne(init.gpa, input),
-        });
+        try writer.writeAll("part one result: ");
+        try solution.partOne(writer, init.gpa, input);
+        try writer.writeAll("\n");
     }
 
     if (parts.@"1") {
-        std.debug.print("part two result: {d}\n", .{
-            try solution.partTwo(init.gpa, input),
-        });
+        try writer.writeAll("part two result: ");
+        try solution.partTwo(writer, init.gpa, input);
+        try writer.writeAll("\n");
     }
+
+    var stdout = std.Io.File.stdout().writer(init.io, &.{});
+    try stdout.interface.writeAll(allocating.written());
 }
 
 fn allocReadFilePath(io: std.Io, gpa: Allocator, path: []const u8) ![:0]const u8 {
@@ -150,3 +157,8 @@ const clap = @import("clap");
 const std = @import("std");
 const fs = std.fs;
 const Allocator = std.mem.Allocator;
+const aoc = @import("aoc");
+
+test {
+    std.testing.refAllDecls(@This());
+}

@@ -37,28 +37,31 @@ pub fn main(init: std.process.Init) !void {
 }
 
 const content =
-    \\pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    \\    _ = gpa;
-    \\    _ = src;
+    \\pub fn partOne(init: aoc.Init) !usize {
+    \\    _ = init;
     \\    return error.NotImplemented;
     \\}
     \\
-    \\pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    \\    _ = gpa;
-    \\    _ = src;
+    \\pub fn partTwo(init: aoc.Init) !usize {
+    \\    _ = init;
     \\    return error.NotImplemented;  
     \\}
     \\
+    \\pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    \\    try writer.print("{d}",.{result});  
+    \\}
+    \\
+    \\const aoc = @import("../aoc.zig");
     \\const std = @import("std");
     \\const Allocator = std.mem.Allocator;
     \\
     \\test {
-    \\    const al = std.testing.allocator;
-    \\    const src: []const u8 = 
-    \\        \\
-    \\    ;
-    \\    try std.testing.expectError(error.NotImplemented, partOne(al, src));
-    \\    try std.testing.expectError(error.NotImplemented, partTwo(al, src));
+    \\    const init = aoc.testInit(
+    \\        \\  
+    \\    );
+    \\
+    \\    try std.testing.expectError(error.NotImplemented, partOne(init));
+    \\    try std.testing.expectError(error.NotImplemented, partTwo(init));
     \\}
 ;
 

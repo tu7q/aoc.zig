@@ -45,16 +45,19 @@ pub fn build(b: *Build) void {
     const emit_step = b.step("emit", "emit solutions file");
     emit_step.dependOn(&run_emit_solutions.step);
 
-    const runner_exe = b.addExecutable(.{
-        .name = "aoc_runner",
-        .root_module = b.createModule(.{
+    const exe_mod =
+        b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
             .imports = &.{
                 .{ .name = "clap", .module = clap.module("clap") },
             },
-        }),
+        });
+
+    const runner_exe = b.addExecutable(.{
+        .name = "aoc_runner",
+        .root_module = exe_mod,
     });
     runner_exe.step.dependOn(&run_emit_solutions.step);
 
@@ -62,4 +65,13 @@ pub fn build(b: *Build) void {
     const run_runner_cmd = b.addRunArtifact(runner_exe);
     run_runner_cmd.addPassthruArgs();
     run_runner_exe.dependOn(&run_runner_cmd.step);
+
+    const test_exe = b.addTest(.{
+        .root_module = exe_mod,
+    });
+    const run_test_cmd = b.addRunArtifact(test_exe);
+    run_test_cmd.addPassthruArgs();
+
+    const test_step = b.step("test", "run all tests");
+    test_step.dependOn(&run_test_cmd.step);
 }

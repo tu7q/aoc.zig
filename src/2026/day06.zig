@@ -1,22 +1,22 @@
 //! Unwrapping the lights algorithm looks pretty messy. Not sure if I like its implementation
 //! Computing the transformation is also very terrible. Probably want a base library for math.
 
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    var graph = try parseGraph(gpa, src);
-    defer graph.deinit(gpa);
+pub fn partOne(init: aoc.Init) !usize {
+    var graph = try parseGraph(init.gpa, init.src);
+    defer graph.deinit(init.gpa);
 
-    const grid = try untangleLights(gpa, graph);
-    defer gpa.free(grid);
+    const grid = try untangleLights(init.gpa, graph);
+    defer init.gpa.free(grid);
 
     return grid[grid.len / 2];
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    var graph = try parseGraph(gpa, src);
-    defer graph.deinit(gpa);
+pub fn partTwo(init: aoc.Init) !Vec2(usize) {
+    var graph = try parseGraph(init.gpa, init.src);
+    defer graph.deinit(init.gpa);
 
-    const grid = try untangleLights(gpa, graph);
-    defer gpa.free(grid);
+    const grid = try untangleLights(init.gpa, graph);
+    defer init.gpa.free(grid);
 
     const w = std.math.sqrt(grid.len);
 
@@ -34,10 +34,15 @@ pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
         Vec2f.fromIndex(w, std.mem.indexOfScalar(usize, grid, 2026).?),
     );
 
-    std.debug.print("{any}\n", .{y});
+    return .{ .x = @trunc(y.x), .y = @trunc(y.y) };
+}
 
-    // // TODO: Arbitrary return types...
-    return error.NotImplemented;
+pub fn formatResult(writer: *std.Io.Writer, result: anytype) !void {
+    switch (@TypeOf(result)) {
+        usize => try writer.print("{d}", .{result}),
+        Vec2(usize) => try writer.print("{d},{d}", .{ result.x, result.y }),
+        else => unreachable,
+    }
 }
 
 fn computeTransformation(xs: [3]Vec2f, ys: [3]Vec2f, x: Vec2f) !Vec2f {
@@ -269,13 +274,13 @@ fn parseGraph(gpa: Allocator, src: []const u8) !Graph {
     return graph;
 }
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
-test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+test "part one" {
+    const init = aoc.testInit(
         \\7-8
         \\6-9,8
         \\1-4,6
@@ -283,8 +288,11 @@ test {
         \\9-2,4
         \\3-1
         \\8-3
-    ;
-    try std.testing.expectEqual(6, partOne(al, src));
+    );
+    try std.testing.expectEqual(6, partOne(init));
+}
+
+test computeTransformation {
     try std.testing.expectEqual(Vec2f{ .x = 12, .y = 22 }, computeTransformation(
         [3]Vec2f{
             .{ .x = 0, .y = 1 },

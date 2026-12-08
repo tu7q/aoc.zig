@@ -1,15 +1,19 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    const ids = try parseIds(gpa, src);
-    defer gpa.free(ids);
+pub fn partOne(init: aoc.Init) !usize {
+    const ids = try parseIds(init.gpa, init.src);
+    defer init.gpa.free(ids);
 
-    return solve(gpa, ids, .max);
+    return solve(init.gpa, ids, .max);
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    const ids = try parseIds(gpa, src);
-    defer gpa.free(ids);
+pub fn partTwo(init: aoc.Init) !usize {
+    const ids = try parseIds(init.gpa, init.src);
+    defer init.gpa.free(ids);
 
-    return solve(gpa, ids, .min);
+    return solve(init.gpa, ids, .min);
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn parseIds(gpa: Allocator, src: []const u8) ![]usize {
@@ -72,12 +76,12 @@ fn solve(gpa: Allocator, ids: []const usize, comptime opt: Opt) !usize {
     return acc;
 }
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
 test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\57
         \\57
         \\55
@@ -99,7 +103,7 @@ test {
         \\43
         \\43
         \\76
-    ;
-    try std.testing.expectEqual(186276, partOne(al, src));
-    try std.testing.expectEqual(193050, partTwo(al, src));
+    );
+    try std.testing.expectEqual(186276, partOne(init));
+    try std.testing.expectEqual(193050, partTwo(init));
 }

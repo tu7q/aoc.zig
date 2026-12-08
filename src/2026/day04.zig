@@ -1,6 +1,6 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    const barcodes = try parseMany(gpa, src);
-    defer gpa.free(barcodes);
+pub fn partOne(init: aoc.Init) !usize {
+    const barcodes = try parseMany(init.gpa, init.src);
+    defer init.gpa.free(barcodes);
 
     var acc: usize = 0;
 
@@ -16,12 +16,12 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    const barcode = try parseOne(gpa, src);
-    defer gpa.free(barcode);
+pub fn partTwo(init: aoc.Init) !usize {
+    const barcode = try parseOne(init.gpa, init.src);
+    defer init.gpa.free(barcode);
 
-    var eliminated: std.bit_set.Dynamic = try .initEmpty(gpa, barcode.len + 1);
-    defer eliminated.deinit(gpa);
+    var eliminated: std.bit_set.Dynamic = try .initEmpty(init.gpa, barcode.len + 1);
+    defer eliminated.deinit(init.gpa);
 
     var size: usize = barcode.len;
     var wsize: usize = undefined;
@@ -47,6 +47,10 @@ pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
     //     }
     // }
     // unreachable;
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn parseMany(gpa: Allocator, src: []const u8) ![]const []const Code {
@@ -106,42 +110,39 @@ const Code = enum(u8) {
     any = '?',
 };
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
 test "part one" {
-    const al = std.testing.allocator;
-    const src =
+    const init = aoc.testInit(
         \\rgbrgbrgbr
         \\?rv
         \\o??v???y
         \\??bg?v??
         \\??b?????
         \\???
-    ;
-    try std.testing.expectEqual(16, partOne(al, src));
+    );
+    try std.testing.expectEqual(16, partOne(init));
 }
 
 test "part two" {
-    const al = std.testing.allocator;
-    {
-        const src =
-            \\rro??
-            \\?g
-            \\?g???
-            \\??r?????
-            \\??g?
-            \\??
-            \\yy?v?o
-            \\???v
-            \\b?g??
-            \\?y??v?or
-            \\????r?o
-            \\??
-            \\?????
-            \\?r??v?r
-        ;
-        try std.testing.expectEqual(16, partTwo(al, src));
-    }
+    const init = aoc.testInit(
+        \\rro??
+        \\?g
+        \\?g???
+        \\??r?????
+        \\??g?
+        \\??
+        \\yy?v?o
+        \\???v
+        \\b?g??
+        \\?y??v?or
+        \\????r?o
+        \\??
+        \\?????
+        \\?r??v?r
+    );
+    try std.testing.expectEqual(16, partTwo(init));
 }

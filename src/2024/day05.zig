@@ -1,9 +1,13 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    return solve(gpa, src, true);
+pub fn partOne(init: aoc.Init) !usize {
+    return solve(init.gpa, init.src, true);
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    return solve(gpa, src, false);
+pub fn partTwo(init: aoc.Init) !usize {
+    return solve(init.gpa, init.src, false);
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn solve(gpa: Allocator, src: []const u8, ordered: bool) !usize {
@@ -137,13 +141,13 @@ fn parse(arena: Allocator, src: []const u8) !Input {
     };
 }
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
 test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\47|53
         \\97|13
         \\97|61
@@ -172,7 +176,7 @@ test {
         \\75,97,47,61,53
         \\61,13,29
         \\97,13,75,29,47
-    ;
-    try std.testing.expectEqual(143, partOne(al, src));
-    try std.testing.expectEqual(123, partTwo(al, src));
+    );
+    try std.testing.expectEqual(143, partOne(init));
+    try std.testing.expectEqual(123, partTwo(init));
 }

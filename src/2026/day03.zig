@@ -1,15 +1,19 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    var grid: Grid = try .parse(gpa, src);
-    defer grid.deinit(gpa);
+pub fn partOne(init: aoc.Init) !usize {
+    var grid: Grid = try .parse(init.gpa, init.src);
+    defer grid.deinit(init.gpa);
 
-    return solve(gpa, grid, false);
+    return solve(init.gpa, grid, false);
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    var grid: Grid = try .parse(gpa, src);
-    defer grid.deinit(gpa);
+pub fn partTwo(init: aoc.Init) !usize {
+    var grid: Grid = try .parse(init.gpa, init.src);
+    defer grid.deinit(init.gpa);
 
-    return solve(gpa, grid, true);
+    return solve(init.gpa, grid, true);
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn solve(gpa: Allocator, grid: Grid, allow_rotated: bool) !usize {
@@ -108,73 +112,73 @@ fn Vec2(T: type) type {
     };
 }
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
 test "part one" {
-    const al = std.testing.allocator;
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#...#
             \\.....
             \\.....
             \\.....
             \\#...#
-        ;
-        try std.testing.expectEqual(1, partOne(al, src));
+        );
+        try std.testing.expectEqual(1, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\.#..#
             \\.....
             \\.....
             \\.#..#
             \\.....
-        ;
-        try std.testing.expectEqual(1, partOne(al, src));
+        );
+        try std.testing.expectEqual(1, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\.....
             \\.....
             \\.##..
             \\.##..
             \\.....
-        ;
-        try std.testing.expectEqual(1, partOne(al, src));
+        );
+        try std.testing.expectEqual(1, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#.###
             \\.##.#
             \\##.##
             \\.#.#.
             \\.##.#
-        ;
-        try std.testing.expectEqual(1, partOne(al, src));
+        );
+        try std.testing.expectEqual(1, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#..#
             \\.##.
             \\.##.
             \\#..#
-        ;
-        try std.testing.expectEqual(2, partOne(al, src));
+        );
+        try std.testing.expectEqual(2, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#...#
             \\.....
             \\..#.#
             \\.....
             \\#.#.#
-        ;
-        try std.testing.expectEqual(2, partOne(al, src));
+        );
+        try std.testing.expectEqual(2, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#...#..
             \\.......
             \\..#...#
@@ -182,75 +186,74 @@ test "part one" {
             \\#...#..
             \\.......
             \\..#...#
-        ;
-        try std.testing.expectEqual(2, partOne(al, src));
+        );
+        try std.testing.expectEqual(2, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\.##..
             \\.##.#
             \\.....
             \\#.##.
             \\..##.
-        ;
-        try std.testing.expectEqual(2, partOne(al, src));
+        );
+        try std.testing.expectEqual(2, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#.#.#
             \\.....
             \\#.#.#
             \\.....
             \\#.#.#
-        ;
-        try std.testing.expectEqual(5, partOne(al, src));
+        );
+        try std.testing.expectEqual(5, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#####
             \\#####
             \\#####
             \\#####
             \\#####
-        ;
-        try std.testing.expectEqual(30, partOne(al, src));
+        );
+        try std.testing.expectEqual(30, partOne(init));
     }
 }
 
 test "part two" {
-    const al = std.testing.allocator;
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#...#
             \\.....
             \\.....
             \\.....
             \\#...#
-        ;
-        try std.testing.expectEqual(1, partTwo(al, src));
+        );
+        try std.testing.expectEqual(1, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\.#...
             \\....#
             \\.....
             \\#....
             \\...#.
-        ;
-        try std.testing.expectEqual(1, partTwo(al, src));
+        );
+        try std.testing.expectEqual(1, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\..#..
             \\.....
             \\#...#
             \\.....
             \\..#..
-        ;
-        try std.testing.expectEqual(1, partTwo(al, src));
+        );
+        try std.testing.expectEqual(1, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\....#..
             \\.......
             \\#......
@@ -258,11 +261,11 @@ test "part two" {
             \\......#
             \\.......
             \\..#....
-        ;
-        try std.testing.expectEqual(1, partTwo(al, src));
+        );
+        try std.testing.expectEqual(1, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#..#..#
             \\.......
             \\.......
@@ -270,11 +273,11 @@ test "part two" {
             \\.......
             \\.......
             \\#..#..#
-        ;
-        try std.testing.expectEqual(6, partTwo(al, src));
+        );
+        try std.testing.expectEqual(6, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\..#....
             \\....#..
             \\.#....#
@@ -282,21 +285,21 @@ test "part two" {
             \\#....#.
             \\..#....
             \\....#..
-        ;
-        try std.testing.expectEqual(6, partTwo(al, src));
+        );
+        try std.testing.expectEqual(6, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#.###
             \\.##.#
             \\##.##
             \\.#.#.
             \\.##.#
-        ;
-        try std.testing.expectEqual(5, partTwo(al, src));
+        );
+        try std.testing.expectEqual(5, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\#######
             \\#######
             \\#######
@@ -304,7 +307,7 @@ test "part two" {
             \\#######
             \\#######
             \\#######
-        ;
-        try std.testing.expectEqual(196, partTwo(al, src));
+        );
+        try std.testing.expectEqual(196, partTwo(init));
     }
 }

@@ -1,5 +1,5 @@
-pub fn partOne(_: Allocator, src: []const u8) !usize {
-    const program = Color.sliceFromSrc(src);
+pub fn partOne(init: aoc.Init) !usize {
+    const program = Color.sliceFromSrc(init.src);
 
     var acc: usize = 0;
     for (program) |instruction| {
@@ -9,8 +9,8 @@ pub fn partOne(_: Allocator, src: []const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(_: Allocator, src: []const u8) !usize {
-    const program = Color.sliceFromSrc(src);
+pub fn partTwo(init: aoc.Init) !usize {
+    const program = Color.sliceFromSrc(init.src);
 
     var counter: Counter = .initFill(0);
     for (program) |inst| {
@@ -45,6 +45,10 @@ pub fn partTwo(_: Allocator, src: []const u8) !usize {
     return acc;
 }
 
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
+}
+
 const pattern = Color.sliceFromSrc("roygbv");
 
 const Color = enum(u8) {
@@ -74,62 +78,61 @@ fn step(ip: usize, instruction: Color) usize {
 
 const Counter = std.EnumArray(Color, usize);
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
 test "part one" {
-    const al = std.testing.allocator;
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\obbvb
-        ;
-        try std.testing.expectEqual(16, partOne(al, src));
+        );
+        try std.testing.expectEqual(16, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\roygbv
-        ;
-        try std.testing.expectEqual(11, partOne(al, src));
+        );
+        try std.testing.expectEqual(11, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\vbgyor
-        ;
-        try std.testing.expectEqual(30, partOne(al, src));
+        );
+        try std.testing.expectEqual(30, partOne(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\vvvvvv
-        ;
-        try std.testing.expectEqual(35, partOne(al, src));
+        );
+        try std.testing.expectEqual(35, partOne(init));
     }
 }
 
 test "part two" {
-    const al = std.testing.allocator;
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\rybryb
-        ;
-        try std.testing.expectEqual(32, partTwo(al, src));
+        );
+        try std.testing.expectEqual(32, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\vrvbvg
-        ;
-        try std.testing.expectEqual(33, partTwo(al, src));
+        );
+        try std.testing.expectEqual(33, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\groovyyoyo
-        ;
-        try std.testing.expectEqual(55, partTwo(al, src));
+        );
+        try std.testing.expectEqual(55, partTwo(init));
     }
     {
-        const src: []const u8 =
+        const init = aoc.testInit(
             \\roygbvroygbvroygbv
-        ;
-        try std.testing.expectEqual(103, partTwo(al, src));
+        );
+        try std.testing.expectEqual(103, partTwo(init));
     }
 }

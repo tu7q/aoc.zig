@@ -1,6 +1,6 @@
-pub fn partOne(gpa: Allocator, src: [:0]const u8) !usize {
-    const tokens = try parseTokens(gpa, src);
-    defer gpa.free(tokens);
+pub fn partOne(init: aoc.Init) !usize {
+    const tokens = try parseTokens(init.gpa, init.src);
+    defer init.gpa.free(tokens);
 
     var acc: usize = 0;
 
@@ -11,9 +11,9 @@ pub fn partOne(gpa: Allocator, src: [:0]const u8) !usize {
             .@"mul(" => {
                 if (i + 4 >= tokens.len) continue;
 
-                const a = expectInteger(src, tokens[i + 1]) orelse continue;
+                const a = expectInteger(init.src, tokens[i + 1]) orelse continue;
                 if (tokens[i + 2].tag != .comma) continue;
-                const b = expectInteger(src, tokens[i + 3]) orelse continue;
+                const b = expectInteger(init.src, tokens[i + 3]) orelse continue;
                 if (tokens[i + 4].tag != .r_paren) continue;
 
                 acc += a * b;
@@ -25,9 +25,9 @@ pub fn partOne(gpa: Allocator, src: [:0]const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(gpa: Allocator, src: [:0]const u8) !usize {
-    const tokens = try parseTokens(gpa, src);
-    defer gpa.free(tokens);
+pub fn partTwo(init: aoc.Init) !usize {
+    const tokens = try parseTokens(init.gpa, init.src);
+    defer init.gpa.free(tokens);
 
     var enabled: bool = true;
     var acc: usize = 0;
@@ -40,9 +40,9 @@ pub fn partTwo(gpa: Allocator, src: [:0]const u8) !usize {
                 if (!enabled) continue;
                 if (i + 4 >= tokens.len) continue;
 
-                const a = expectInteger(src, tokens[i + 1]) orelse continue;
+                const a = expectInteger(init.src, tokens[i + 1]) orelse continue;
                 if (tokens[i + 2].tag != .comma) continue;
-                const b = expectInteger(src, tokens[i + 3]) orelse continue;
+                const b = expectInteger(init.src, tokens[i + 3]) orelse continue;
                 if (tokens[i + 4].tag != .r_paren) continue;
 
                 acc += a * b;
@@ -54,6 +54,10 @@ pub fn partTwo(gpa: Allocator, src: [:0]const u8) !usize {
     }
 
     return acc;
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn slice(src: []const u8, loc: Token.Loc) []const u8 {
@@ -232,23 +236,21 @@ const Tokenizer = struct {
     }
 };
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
 
 test "part one" {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\xmul(2,4)%&mul[3,7]!@^do_not_mul(5,5)+mul(32,64]then(mul(11,8)mul(8,5))
-    ;
-
-    try std.testing.expectEqual(161, partOne(al, src));
+    );
+    try std.testing.expectEqual(161, partOne(init));
 }
 
 test "part two" {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\xmul(2,4)&mul[3,7]!^don't()_mul(5,5)+mul(32,64](mul(11,8)undo()?mul(8,5))
-    ;
-    try std.testing.expectEqual(48, partTwo(al, src));
+    );
+    try std.testing.expectEqual(48, partTwo(init));
 }

@@ -1,21 +1,21 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
+pub fn partOne(init: aoc.Init) !usize {
     var buffer: [1024]u8 = undefined;
 
-    const buttons = try parseButtons(gpa, src);
-    defer gpa.free(buttons);
+    const buttons = try parseButtons(init.gpa, init.src);
+    defer init.gpa.free(buttons);
 
     var seen: std.AutoArrayHashMapUnmanaged(usize, void) = .empty;
-    defer seen.deinit(gpa);
+    defer seen.deinit(init.gpa);
 
     var stack: std.ArrayList(struct { usize, usize }) = .empty;
-    defer stack.deinit(gpa);
+    defer stack.deinit(init.gpa);
 
-    try stack.append(gpa, .{ 0, 0 });
+    try stack.append(init.gpa, .{ 0, 0 });
 
     while (stack.pop()) |top| {
         const acc, const depth = top;
 
-        try seen.put(gpa, acc, {});
+        try seen.put(init.gpa, acc, {});
         if (depth == 3) continue;
 
         for (buttons) |btn| {
@@ -28,7 +28,7 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
                 .bksp => bksp(acc),
             };
 
-            try stack.append(gpa, .{ next, depth + 1 });
+            try stack.append(init.gpa, .{ next, depth + 1 });
         }
     }
 
@@ -37,24 +37,24 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
     return sum;
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
+pub fn partTwo(init: aoc.Init) !usize {
     // Could probably re-write functions to error or something if they exceed buffer size.
     // Then just set the buffer limit to 4.
     var buffer: [1024]u8 = undefined;
 
-    const buttons = try parseButtons(gpa, src);
-    defer gpa.free(buttons);
+    const buttons = try parseButtons(init.gpa, init.src);
+    defer init.gpa.free(buttons);
 
     var seen: std.AutoArrayHashMapUnmanaged(usize, void) = .empty;
-    defer seen.deinit(gpa);
+    defer seen.deinit(init.gpa);
 
     var stack: std.ArrayList(usize) = .empty;
-    defer stack.deinit(gpa);
+    defer stack.deinit(init.gpa);
 
-    try stack.append(gpa, 0);
+    try stack.append(init.gpa, 0);
 
     while (stack.pop()) |acc| {
-        const entry = try seen.getOrPut(gpa, acc);
+        const entry = try seen.getOrPut(init.gpa, acc);
         if (entry.found_existing) continue;
 
         for (buttons) |btn| {
@@ -67,13 +67,17 @@ pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
                 .bksp => bksp(acc),
             };
 
-            if (next == 0 or countDigits(next) <= 4) try stack.append(gpa, next);
+            if (next == 0 or countDigits(next) <= 4) try stack.append(init.gpa, next);
         }
     }
 
     var sum: usize = 0;
     for (seen.keys()) |v| sum += v;
     return sum;
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 // Perhaps the worst parsing ever
@@ -181,6 +185,7 @@ fn bksp(acc: usize) usize {
     return acc / 10;
 }
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
@@ -221,10 +226,9 @@ test "bksp" {
 }
 
 test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\ [9] [*9] [/2] [1->9] [oct] [bksp]
-    ;
-    try std.testing.expectEqual(4268, partOne(al, src));
-    try std.testing.expectEqual(35332647, partTwo(al, src));
+    );
+    try std.testing.expectEqual(4268, partOne(init));
+    try std.testing.expectEqual(35332647, partTwo(init));
 }

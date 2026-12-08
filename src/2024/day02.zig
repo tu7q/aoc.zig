@@ -1,8 +1,8 @@
-pub fn partOne(gpa: Allocator, src: []const u8) !usize {
-    var arena: std.heap.ArenaAllocator = .init(gpa);
+pub fn partOne(init: aoc.Init) !usize {
+    var arena: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena.deinit();
 
-    const reports = try parseReports(arena.allocator(), src);
+    const reports = try parseReports(arena.allocator(), init.src);
 
     var acc: usize = 0;
     for (reports) |report| {
@@ -12,11 +12,11 @@ pub fn partOne(gpa: Allocator, src: []const u8) !usize {
     return acc;
 }
 
-pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
-    var arena: std.heap.ArenaAllocator = .init(gpa);
+pub fn partTwo(init: aoc.Init) !usize {
+    var arena: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena.deinit();
 
-    const reports = try parseReports(arena.allocator(), src);
+    const reports = try parseReports(arena.allocator(), init.src);
 
     var acc: usize = 0;
     for (reports) |report| {
@@ -40,6 +40,10 @@ pub fn partTwo(gpa: Allocator, src: []const u8) !usize {
     }
 
     return acc;
+}
+
+pub fn formatResult(writer: *std.Io.Writer, result: usize) !void {
+    try writer.print("{d}", .{result});
 }
 
 fn isSafe(report: []const usize) bool {
@@ -84,19 +88,19 @@ fn parseReports(gpa: Allocator, src: []const u8) ![]const []const usize {
     return reports.toOwnedSlice(gpa);
 }
 
+const aoc = @import("../aoc.zig");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
 test {
-    const al = std.testing.allocator;
-    const src: []const u8 =
+    const init = aoc.testInit(
         \\7 6 4 2 1
         \\1 2 7 8 9
         \\9 7 6 2 1
         \\1 3 2 4 5
         \\8 6 4 4 1
         \\1 3 6 7 9
-    ;
-    try std.testing.expectEqual(2, partOne(al, src));
-    try std.testing.expectEqual(4, partTwo(al, src));
+    );
+    try std.testing.expectEqual(2, partOne(init));
+    try std.testing.expectEqual(4, partTwo(init));
 }
