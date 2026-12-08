@@ -29,6 +29,7 @@ fn solve(gpa: Allocator, src: []const u8, ordered: bool) !usize {
         const sorted = list.items;
         kahnSort(input.edges, sorted);
 
+        // accumulates only the originallly orderered or unordered updates.
         if (std.mem.eql(usize, update, sorted) == ordered) {
             acc += sorted[sorted.len / 2];
         }
@@ -37,16 +38,15 @@ fn solve(gpa: Allocator, src: []const u8, ordered: bool) !usize {
     return acc;
 }
 
-// 'page numbers' only range from 0..99
+/// The largest page number.
 const MAX_VALUE = 99;
-// Uses an adjacency matrix for graph representation.
-// If there is an edge from i to j <=> matrix[i][j] == true
-// Note matrix[i][...] represent incoming edges for i
-//
-// SIMD might be really fast for all of this stuff actually.
 const Set = [MAX_VALUE + 1]bool;
+/// An adjacency matrix is used to represent the graph.
+/// An edge from i to j => matrix[i][j] == true
+/// So all the incoming edges of vertex i are in matrix[i]
 const AdjMatrix = [MAX_VALUE + 1]Set;
 
+/// Removes a vertex from the matrix by deleting all of its edges.
 fn removeVertex(mat: *AdjMatrix, i: usize) void {
     assert(i <= MAX_VALUE);
     @memset(&mat[i], false);
@@ -55,13 +55,17 @@ fn removeVertex(mat: *AdjMatrix, i: usize) void {
     }
 }
 
+/// Finds the indegree of a vertex.
 fn indegreeOfZero(mat: AdjMatrix, i: usize) bool {
     assert(i <= MAX_VALUE);
     return std.mem.allEqual(bool, &mat[i], false);
 }
 
-// Take each vertex of indegree zero. That vertex is removed from the graph and inserted into the result.
-// Multiple vertices could have indegree zero which result in different orderings. We assume that this is impossible.
+/// First we remove the edges which do not connect to vertcies in the sequence.
+/// Then there must be a page number with nothing in front of it, an indegree of zero.
+/// (There could actually be multiple, meaning multiple correct orders.
+///  But we assume that this is impossible.)
+/// The vertex has its edges removed and it is inserted into the result.
 fn kahnSort(
     const_mat: AdjMatrix,
     seq: []usize,
@@ -82,13 +86,15 @@ fn kahnSort(
         if (indegreeOfZero(mat, v)) queue.appendAssumeCapacity(v);
     }
 
-    var i: usize = 0;
-    while (queue.pop()) |v1| : (i += 1) {
+    for (0..seq.len) |i| {
+        const v1 = queue.pop().?;
         seq[i] = v1;
 
-        for (seq[i + 1 ..]) |v2| {
-            if (mat[v2][v1] == false) continue; // only need to consider vertices connected to v1
-            mat[v2][v1] = false; // remove from `v1` from matrix.
+        // Could also loop through values of `seq` but its clobbered by the above
+        // which makes the logic a bit messy.
+        for (0..MAX_VALUE + 1) |v2| {
+            if (mat[v2][v1] == false) continue;
+            mat[v2][v1] = false;
 
             if (indegreeOfZero(mat, v2)) queue.appendAssumeCapacity(v2);
         }
@@ -103,7 +109,7 @@ const Input = struct {
 fn parse(arena: Allocator, src: []const u8) !Input {
     var line_it = std.mem.splitScalar(u8, src, '\n');
 
-    var ordering = std.mem.zeroes(AdjMatrix);
+    var ordering: AdjMatrix = @splat(@splat(false));
     var updates: std.ArrayList([]const usize) = .empty;
 
     while (line_it.next()) |ws_line| {

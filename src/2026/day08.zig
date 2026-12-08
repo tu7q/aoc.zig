@@ -1,4 +1,3 @@
-// TODO: Prevent memory leak. (Arena would be nice.)
 pub fn partOne(init: aoc.Init) ![]const u8 {
     const input: Input = try .parse(init.src);
     const result = try init.arena.allocator().alloc(u8, input.password_length);
@@ -24,12 +23,28 @@ fn password(seed: []const u8, output: []u8, start: usize) void {
     }
 }
 
+/// Trace the entry `i` to its corresponding character
 fn trace(seed: []const u8, i: usize) u8 {
     if (i <= seed.len) return seed[i - 1];
 
     const step = findStepAdded(seed.len, i);
     const len = length(seed.len, step - 1);
     const j = i - len;
+
+    // entry i was inserted in during `step`
+    // So it came from [step, 2 * step)
+    // j is the subentry of that range
+    // but its ancestor would be in reverse order
+    // so take s * step - j to get it from the end.
+    // Example:
+    // abcde|a|cb|edc|caed
+    //                  ^ i = 14, step = 4
+    // abcdeacbedccaed
+    //    |deac| slice = [4, 8)
+    //      ^ j = 2, i = (8 - 2) = 6
+    // abcde|a|cb|edc|caed
+    //
+    //     ^ i = 6 <= "abcde".len -> DONE
 
     return trace(seed, 2 * step - j);
 }
@@ -63,6 +78,7 @@ fn findStepAdded(s: usize, i: usize) usize {
     return step;
 }
 
+/// computes `s` + 1 + 2 + ... + `step`
 fn length(s: usize, step: usize) usize {
     return s + @divExact(step * (step + 1), 2);
 }
